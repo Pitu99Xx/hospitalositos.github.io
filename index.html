@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital de Ositos — Distribución de Grupos</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brown-dark: #4a2c0a;
+    --brown-mid: #7a4a1e;
+    --brown-light: #c8915a;
+    --cream: #fdf6ee;
+    --warm-white: #fffaf4;
+    --accent: #c8915a;
+    --shadow: rgba(74,44,10,0.15);
+
+    --c-rojo:    #e84040;
+    --c-naranja: #f07820;
+    --c-amarillo:#f0c020;
+    --c-verde:   #34a853;
+    --c-azul:    #2a7de1;
+    --c-morado:  #8e44ad;
+    --c-rosa:    #e0609a;
+    --c-blanco:  #aaaaaa;
+
+    --emoji-rojo: 🔴;
+    --emoji-naranja: 🟠;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--cream);
+    color: var(--brown-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background blobs ── */
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    top: 0; bottom: 0;
+    width: 140px;
+    background: radial-gradient(ellipse at center, #7a4a1e 0%, #4a2c0a 100%);
+    clip-path: polygon(0 0, 100% 5%, 85% 25%, 100% 50%, 80% 70%, 100% 100%, 0 100%);
+    z-index: 0;
+    opacity: .9;
+  }
+  body::before { left: 0; }
+  body::after  { right: 0; transform: scaleX(-1); }
+
+  .page {
+    position: relative; z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 160px;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 36px 0 20px;
+  }
+  .org-badge {
+    display: inline-block;
+    background: var(--brown-dark);
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    padding: 5px 16px;
+    border-radius: 99px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  .bear-icon { font-size: 4.5rem; line-height: 1; display: block; margin-bottom: 6px; animation: bounce 2.5s ease-in-out infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.6rem;
+    color: var(--brown-dark);
+    line-height: 1.1;
+  }
+  h1 span { color: var(--brown-light); }
+  .subtitle {
+    font-size: 0.95rem;
+    color: var(--brown-mid);
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 28px 0 20px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.88rem;
+    padding: 10px 22px;
+    border: 2.5px solid var(--brown-light);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--brown-mid);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tab-btn.active, .tab-btn:hover {
+    background: var(--brown-dark);
+    border-color: var(--brown-dark);
+    color: #fff;
+  }
+
+  /* ── Section containers ── */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ══════════════════════════════
+     TABLA PRINCIPAL
+  ══════════════════════════════ */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px var(--shadow);
+    margin-bottom: 30px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--warm-white);
+    min-width: 700px;
+  }
+  thead th {
+    background: var(--brown-dark);
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.85rem;
+    padding: 14px 10px;
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+  thead th:first-child { border-radius: 20px 0 0 0; text-align: left; padding-left: 18px; }
+  thead th:last-child  { border-radius: 0 20px 0 0; }
+
+  tbody tr { border-bottom: 1px solid #f0e8dc; transition: background .15s; }
+  tbody tr:hover { background: #fdf0e4; }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 11px 8px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  td:first-child {
+    text-align: left;
+    padding-left: 14px;
+    font-weight: 800;
+    font-size: 0.83rem;
+    color: var(--brown-dark);
+    white-space: nowrap;
+  }
+
+  .station-num {
+    display: inline-block;
+    background: var(--brown-light);
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    line-height: 22px;
+    font-size: 0.75rem;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+  .station-name-cell { display: flex; align-items: center; }
+
+  .cell-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.7);
+    flex-shrink: 0;
+  }
+
+  /* ── Color mappings ── */
+  .g-rojo    { background: var(--c-rojo); }
+  .g-naranja { background: var(--c-naranja); }
+  .g-amarillo{ background: var(--c-amarillo); color: #4a2c0a !important; }
+  .g-verde   { background: var(--c-verde); }
+  .g-azul    { background: var(--c-azul); }
+  .g-morado  { background: var(--c-morado); }
+  .g-rosa    { background: var(--c-rosa); }
+  .g-blanco  { background: #bbb; }
+
+  .amarillo-dot { background: rgba(74,44,10,0.35) !important; }
+
+  /* ═════════════════════════════
+     TARJETA DE GRUPO
+  ═════════════════════════════ */
+  .card-section-inner {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .group-selector-row {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .group-selector-row label {
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: var(--brown-dark);
+  }
+  select {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 10px 18px;
+    border: 2.5px solid var(--brown-light);
+    border-radius: 99px;
+    background: var(--warm-white);
+    color: var(--brown-dark);
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%237a4a1e' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    flex: 1; min-width: 180px;
+  }
+
+  .print-btn, .copy-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: all .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .print-btn { background: var(--brown-dark); color: #fff; }
+  .print-btn:hover { background: var(--brown-mid); }
+  .copy-btn { background: var(--brown-light); color: #fff; }
+  .copy-btn:hover { opacity: .85; }
+
+  /* Group card */
+  #group-card {
+    background: var(--warm-white);
+    border-radius: 24px;
+    box-shadow: 0 8px 40px var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 28px 32px 22px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .card-color-blob {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  }
+  .card-title { flex: 1; }
+  .card-title h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem;
+    color: var(--brown-dark);
+  }
+  .card-title p { font-size: 0.85rem; color: var(--brown-mid); margin-top: 2px; }
+
+  .card-body { padding: 0 24px 28px; }
+
+  .route-step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    margin-bottom: 8px;
+    background: var(--cream);
+    border-left: 4px solid var(--brown-light);
+    transition: transform .15s;
+    animation: slideIn .35s ease both;
+  }
+  .route-step:hover { transform: translateX(4px); }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:translateX(0); } }
+
+  .step-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    color: var(--brown-light);
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .step-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .step-info { flex: 1; }
+  .step-info strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--brown-dark);
+    font-weight: 800;
+  }
+  .step-info span { font-size: 0.78rem; color: var(--brown-mid); }
+
+  .arrow-connector {
+    text-align: center;
+    color: var(--brown-light);
+    font-size: 1rem;
+    margin: -2px 0;
+    opacity: .5;
+  }
+
+  /* ── toast ── */
+  #toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: var(--brown-dark); color: #fff;
+    padding: 12px 28px; border-radius: 99px;
+    font-weight: 700; font-size: 0.9rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center;
+    margin: 0 0 28px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.8rem; font-weight: 700;
+    color: var(--brown-mid);
+  }
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Print styles ── */
+  @media print {
+    body::before, body::after { display: none; }
+    .page { padding: 0; max-width: 100%; }
+    .tabs, .group-selector-row { display: none !important; }
+    #section-table { display: block !important; }
+    #section-card  { display: block !important; }
+    .table-wrapper { box-shadow: none; }
+  }
+
+  @media (max-width: 860px) {
+    body::before, body::after { width: 60px; }
+    .page { padding: 0 70px; }
+    h1 { font-size: 1.8rem; }
+  }
+  @media (max-width: 560px) {
+    body::before, body::after { display: none; }
+    .page { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="org-badge">Asociación de Estudiantes de Medicina de Alicante</div>
+    <span class="bear-icon">🧸</span>
+    <h1>Hospital de <span>Ositos</span></h1>
+    <p class="subtitle">Ayúdanos a que los más pequeños pierdan el miedo al médico</p>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('table')">📋 Distribución General</button>
+    <button class="tab-btn" onclick="switchTab('card')">🗂️ Guía por Grupo</button>
+  </div>
+
+  <!-- ══ TABLE SECTION ══ -->
+  <div id="section-table" class="section active">
+
+    <div class="legend" id="legend"></div>
+
+    <div class="table-wrapper">
+      <table id="main-table">
+        <thead>
+          <tr id="thead-row"></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <p style="text-align:center; font-size:0.78rem; color:var(--brown-mid); margin-bottom:24px;">
+      Cada columna indica qué grupo está en cada estación durante cada turno. Los grupos avanzan de forma secuencial ↓ en orden circular.
+    </p>
+  </div>
+
+  <!-- ══ CARD SECTION ══ -->
+  <div id="section-card" class="section">
+    <div class="card-section-inner">
+
+      <div class="group-selector-row">
+        <label for="group-select">Selecciona el grupo:</label>
+        <select id="group-select" onchange="renderCard()"></select>
+        <button class="copy-btn" onclick="copyRoute()">📋 Copiar ruta</button>
+        <button class="print-btn" onclick="window.print()">🖨️ Imprimir</button>
+      </div>
+
+      <div id="group-card"></div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<div id="toast">¡Ruta copiada al portapapeles! 📋</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+const STATIONS = [
+  { name: "Pediatría y Medicina Familiar", icon: "👶", short: "Pediatría" },
+  { name: "Traumatología",                 icon: "🦴", short: "Traumato" },
+  { name: "Oftalmología",                  icon: "👁️",  short: "Oftalmo"  },
+  { name: "Nutrición",                     icon: "🥦", short: "Nutrición"},
+  { name: "Cirugía",                       icon: "🔬", short: "Cirugía"  },
+  { name: "Odontología e Higiene",         icon: "🦷", short: "Odonto"   },
+  { name: "Radiología",                    icon: "🩻", short: "Radio"    },
+  { name: "Espacio de Juegos y Actividades", icon: "🎮", short: "Juegos" },
+];
+
+const GROUPS = [
+  { id: "rojo",    label: "Rojo",    emoji: "🔴", cls: "g-rojo"     },
+  { id: "naranja", label: "Naranja", emoji: "🟠", cls: "g-naranja"  },
+  { id: "amarillo",label: "Amarillo",emoji: "🟡", cls: "g-amarillo" },
+  { id: "verde",   label: "Verde",   emoji: "🟢", cls: "g-verde"    },
+  { id: "azul",    label: "Azul",    emoji: "🔵", cls: "g-azul"     },
+  { id: "morado",  label: "Morado",  emoji: "🟣", cls: "g-morado"   },
+  { id: "rosa",    label: "Rosa",    emoji: "🩷", cls: "g-rosa"     },
+  { id: "blanco",  label: "Blanco",  emoji: "⚪", cls: "g-blanco"   },
+];
+
+const N = 8;
+
+// getStation(groupIndex, turn): which station (0-7) is group g at turn t?
+// Group g starts at station g, then cycles sequentially.
+function stationForGroupAtTurn(g, t) {
+  return (g + t) % N;
+}
+
+// groupAtStationAtTurn(s, t): which group is at station s at turn t?
+function groupAtStationAtTurn(s, t) {
+  // We need g such that (g + t) % N === s → g = (s - t + N) % N
+  return (s - t + N) % N;
+}
+
+// ── BUILD TABLE ───────────────────────────────────────
+function buildTable() {
+  const theadRow = document.getElementById('thead-row');
+  const tbody    = document.getElementById('tbody');
+
+  // Header: Turno | Station 1 | … | Station 8
+  theadRow.innerHTML = `<th>Turno</th>` +
+    STATIONS.map((s,i) => `<th><span style="font-size:1.1em">${s.icon}</span><br>${s.short}</th>`).join('');
+
+  for (let t = 0; t < N; t++) {
+    const tr = document.createElement('tr');
+    let row = `<td style="color:var(--brown-mid);font-weight:700;">Turno ${t+1}</td>`;
+    for (let s = 0; s < N; s++) {
+      const gi = groupAtStationAtTurn(s, t);
+      const g  = GROUPS[gi];
+      const dotCls = g.id === 'amarillo' ? 'dot amarillo-dot' : 'dot';
+      row += `<td><span class="cell-pill ${g.cls}"><span class="${dotCls}"></span>${g.emoji} ${g.label}</span></td>`;
+    }
+    tr.innerHTML = row;
+    tbody.appendChild(tr);
+  }
+}
+
+// ── BUILD LEGEND ──────────────────────────────────────
+function buildLegend() {
+  const el = document.getElementById('legend');
+  const colorMap = {
+    rojo:'#e84040', naranja:'#f07820', amarillo:'#f0c020',
+    verde:'#34a853', azul:'#2a7de1', morado:'#8e44ad',
+    rosa:'#e0609a', blanco:'#bbb'
+  };
+  el.innerHTML = GROUPS.map(g =>
+    `<div class="legend-item">
+       <div class="legend-dot" style="background:${colorMap[g.id]}"></div>
+       ${g.emoji} Grupo ${g.label}
+     </div>`
+  ).join('');
+}
+
+// ── BUILD SELECT ──────────────────────────────────────
+function buildSelect() {
+  const sel = document.getElementById('group-select');
+  sel.innerHTML = GROUPS.map(g =>
+    `<option value="${g.id}">${g.emoji} Grupo ${g.label}</option>`
+  ).join('');
+}
+
+// ── RENDER CARD ───────────────────────────────────────
+function renderCard() {
+  const sel  = document.getElementById('group-select');
+  const gId  = sel.value;
+  const gi   = GROUPS.findIndex(g => g.id === gId);
+  const g    = GROUPS[gi];
+  const card = document.getElementById('group-card');
+
+  const colorMap = {
+    rojo:'#e84040', naranja:'#f07820', amarillo:'#f0c020',
+    verde:'#34a853', azul:'#2a7de1', morado:'#8e44ad',
+    rosa:'#e0609a', blanco:'#bbb'
+  };
+  const col = colorMap[g.id];
+
+  let stepsHtml = '';
+  for (let t = 0; t < N; t++) {
+    const si = stationForGroupAtTurn(gi, t);
+    const st = STATIONS[si];
+    stepsHtml += `
+      ${t > 0 ? '<div class="arrow-connector">▼</div>' : ''}
+      <div class="route-step" style="animation-delay:${t*0.06}s; border-left-color:${col}">
+        <div class="step-num">${t+1}</div>
+        <div class="step-icon">${st.icon}</div>
+        <div class="step-info">
+          <strong>${st.name}</strong>
+          <span>Turno ${t+1}</span>
+        </div>
+      </div>`;
+  }
+
+  card.innerHTML = `
+    <div class="card-header" style="background:linear-gradient(135deg,${col}18,${col}06)">
+      <div class="card-color-blob" style="background:${col}">${g.emoji}</div>
+      <div class="card-title">
+        <h2>Grupo ${g.label}</h2>
+        <p>Recorrido completo · 8 estaciones · 8 turnos</p>
+      </div>
+    </div>
+    <div class="card-body">${stepsHtml}</div>`;
+}
+
+// ── COPY ROUTE ────────────────────────────────────────
+function copyRoute() {
+  const sel = document.getElementById('group-select');
+  const gi  = GROUPS.findIndex(g => g.id === sel.value);
+  const g   = GROUPS[gi];
+
+  let text = `🧸 Hospital de Ositos\n${g.emoji} Grupo ${g.label} — Recorrido\n${'─'.repeat(32)}\n`;
+  for (let t = 0; t < N; t++) {
+    const si = stationForGroupAtTurn(gi, t);
+    const st = STATIONS[si];
+    text += `${t+1}. [Turno ${t+1}] ${st.icon} ${st.name}\n`;
+  }
+  text += `\n¡Ayúdanos a que los más pequeños pierdan el miedo al médico! 🩺`;
+
+  navigator.clipboard.writeText(text).then(() => showToast());
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── TABS ──────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── INIT ─────────────────────────────────────────────
+buildTable();
+buildLegend();
+buildSelect();
+renderCard();
+</script>
+</body>
+</html>
